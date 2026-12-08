@@ -13,7 +13,9 @@ You don't need a laptop.
 > before you use it on real equipment, and never expose the server to the internet
 > (see [Security](#security)).
 
-🇵🇹 [Leia em português](README.pt.md)
+> Built with the help of [Claude](https://claude.ai) (Anthropic), which wrote most of the code from my requirements and testing.
+
+🇵🇹 [Leia em português](README.pt.md) · Sister project: [simple-openscad-web-slicer](https://github.com/LIDH08/simple-openscad-web-slicer)
 
 <p align="center"><img src="docs/screenshot-result.jpg" width="320" alt="Compile result on an Android phone"></p>
 
@@ -96,6 +98,29 @@ The server also reads `project.json`, and `default_fqbn` from an arduino-cli `sk
 
 `examples/teste_arduino_web` is a small test project. Zip the folder and import it to check that
 the board options, compiler flags, an extra header and library auto-install all work.
+
+## Using with an AI assistant
+
+You can ask Claude (or another AI assistant) for a project that imports and compiles in one step.
+Paste this at the start of your request:
+
+```text
+Write an Arduino project for "simple-arduino-web-compiler" (it builds with arduino-cli). Rules:
+- Deliver a .zip with one folder named like the sketch: <name>/<name>.ino as the main file,
+  other code in .h/.cpp files in the same folder.
+- Include <name>/arduino-web.json with:
+  "fqbn": the full board ID with menu options (e.g. esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M),
+  "libs": libraries from the Arduino Library Manager, pinned as "Name@version" when it matters,
+  "flags": compiler -D flags (e.g. for TFT_eSPI use -DUSER_SETUP_LOADED=1 and the driver/pin defines
+  instead of editing the library), "cores": e.g. ["esp32:esp32"].
+- A library that is not in the Library Manager goes inside <name>/libraries/.
+- No PlatformIO files or features (platformio.ini is ignored).
+- For ESP32, target the current arduino-esp32 core (3.x API).
+- Pins, Wi-Fi credentials and constants go in config.h, with placeholders for secrets.
+- State the board and the libraries you used at the end.
+```
+
+Then import the zip with **📦**: the server applies the board, flags and libraries and compiles.
 
 ## Security
 

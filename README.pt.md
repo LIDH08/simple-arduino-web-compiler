@@ -1,6 +1,6 @@
 # simple-arduino-web-compiler
 
-🇬🇧 [Read in English](README.md)
+🇬🇧 [Read in English](README.md) · Projeto irmão: [simple-openscad-web-slicer](https://github.com/LIDH08/simple-openscad-web-slicer)
 
 Interface web (pensada para o telemóvel) para colar código Arduino, compilar com o `arduino-cli`
 e descarregar o `.bin` / `.hex`. Corre em Docker, num servidor da tua rede (ex.: ao lado do Frigate ou do Home Assistant).
@@ -11,6 +11,8 @@ e descarregar o `.bin` / `.hex`. Corre em Docker, num servidor da tua rede (ex.:
 
 > ⚠️ **Usa por tua conta e risco.** É um projeto pessoal e não tem garantia. Testa sempre o firmware
 > antes de o usares em equipamento real e nunca exponhas o servidor à internet.
+
+> Feito com a ajuda do [Claude](https://claude.ai) (Anthropic), que escreveu a maior parte do código a partir dos meus requisitos e testes.
 
 ## Instalação
 
@@ -71,6 +73,29 @@ pesagem_jcb/
 ```
 Também aceita `project.json` e o `sketch.yaml` do arduino-cli (`default_fqbn`). Em **⋮ → Exportar projeto**
 sai um zip no mesmo formato, que pode voltar a ser importado.
+
+## Usar com um assistente de IA
+
+Podes pedir ao Claude (ou a outro assistente de IA) um projeto que se importa e compila de uma vez.
+Cola isto no início do pedido:
+
+```text
+Escreve um projeto Arduino para o "simple-arduino-web-compiler" (compila com arduino-cli). Regras:
+- Entrega um .zip com uma pasta com o nome do sketch: <nome>/<nome>.ino como ficheiro principal,
+  o resto do código em .h/.cpp na mesma pasta.
+- Inclui <nome>/arduino-web.json com:
+  "fqbn": o ID completo da placa com as opções do menu (ex.: esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M),
+  "libs": bibliotecas do Library Manager do Arduino, com versão fixa "Nome@versão" quando importa,
+  "flags": flags -D do compilador (ex.: no TFT_eSPI usa -DUSER_SETUP_LOADED=1 e os defines do driver
+  e dos pinos, em vez de editar a biblioteca), "cores": ex.: ["esp32:esp32"].
+- Uma biblioteca que não esteja no Library Manager vai dentro de <nome>/libraries/.
+- Nada de PlatformIO (o platformio.ini é ignorado).
+- No ESP32, usa o core arduino-esp32 atual (API 3.x).
+- Pinos, credenciais de Wi-Fi e constantes ficam no config.h, com marcadores no lugar das senhas.
+- No fim, indica a placa e as bibliotecas usadas.
+```
+
+Depois importa o zip com **📦**: o servidor aplica a placa, as flags e as bibliotecas e compila.
 
 ## Bibliotecas
 
