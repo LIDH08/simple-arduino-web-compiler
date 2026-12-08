@@ -1,0 +1,21 @@
+services:
+  arduino-web:
+    build: .
+    image: arduino-web:local
+    container_name: arduino-web
+    restart: unless-stopped
+    ports:
+      - "8095:8095"            # http://IP-DO-SERVIDOR:8095
+    environment:
+      APP_USER: admin
+      APP_PASSWORD: "muda-esta-senha"     # deixa vazio para não pedir senha (só em rede de confiança)
+      DEFAULT_FQBN: "esp32:esp32:esp32s3" # placa por omissão dos projetos novos
+      CORES: "esp32:esp32 arduino:avr"    # instalados automaticamente no 1.º arranque
+      BOARD_URLS: "https://espressif.github.io/arduino-esp32/package_esp32_index.json"
+      LIBS: ""                            # opcional, ex.: "ArduinoJson HX711 TFT_eSPI"
+      TZ: Europe/Lisbon
+    volumes:
+      - ./data:/data           # projetos, cores, bibliotecas e binários (faz backup disto)
+    # Limita CPU/RAM para a compilação não roubar recursos ao Frigate
+    cpus: "2.0"
+    mem_limit: 3g

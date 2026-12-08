@@ -1,0 +1,6 @@
+{
+  "name": "teste_arduino_web",
+  "fqbn": "esp32:esp32:esp32s3:CDCOnBoot=cdc",
+  "flags": ["-DVERSAO_TESTE=42"],
+  "libs": ["ArduinoJson"]
+}

@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16181d">
+<title>Arduino Web</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<style>
+:root{--bg:#16181d;--pn:#1f2229;--ln:#30343d;--tx:#e6e6e6;--mu:#8a909c;--ac:#00979d;--er:#ff6b6b;--wa:#f0c05a;--ok:#5fd38d}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif}
+body{display:flex;flex-direction:column;height:100dvh}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:8px 10px}
+button{cursor:pointer;white-space:nowrap}
+button:active{filter:brightness(1.3)}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+button.dan{color:var(--er)}
+button:disabled{opacity:.5}
+input,textarea{width:100%}
+header{display:flex;gap:6px;padding:8px;padding-top:max(8px,env(safe-area-inset-top));background:var(--pn);border-bottom:1px solid var(--ln)}
+header select{flex:1;min-width:0;font-weight:600}
+nav{display:flex;overflow-x:auto;background:var(--pn);border-bottom:1px solid var(--ln)}
+nav button{flex:1;border:0;border-radius:0;background:none;color:var(--mu);border-bottom:2px solid transparent;padding:10px 6px}
+nav button.on{color:var(--tx);border-bottom-color:var(--ac)}
+nav .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:4px;vertical-align:middle}
+main{flex:1;min-height:0;position:relative}
+.tab{display:none;height:100%;overflow:auto;padding:10px}
+.tab.on{display:block}
+#t-code.on{display:flex;flex-direction:column;padding:0}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#t-code .row{padding:6px 8px;flex-wrap:nowrap}
+#file{flex:1;min-width:0}
+#edwrap{flex:1;min-height:0;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
+#code{width:100%;height:100%;border:0;border-radius:0;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#212121;resize:none}
+.CodeMirror{height:100%;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace}
+.errline{background:rgba(255,107,107,.25)!important}
+.bar{display:flex;gap:6px;align-items:center;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.bar .grow{flex:1;color:var(--wa);font-size:13px}
+.bar button{padding:10px 14px}
+h3{margin:18px 0 8px;font-size:15px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+h3:first-child{margin-top:4px}
+label{display:block;margin:10px 0 4px;color:var(--mu);font-size:13px}
+.muted{color:var(--mu);font-size:13px}
+#log{background:#0e0f12;border:1px solid var(--ln);border-radius:8px;padding:8px;margin:0;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;max-height:45vh;overflow:auto;min-height:80px}
+#log .err{color:var(--er)} #log .warn{color:var(--wa)} #log .ok{color:var(--ok)}
+#log [data-f]{text-decoration:underline;cursor:pointer}
+.badge{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--ln)}
+.badge.running,.badge.queued{background:#2b5d8a}.badge.ok{background:#22663f}.badge.error{background:#7a2b2b}
+.art{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px;margin:6px 0;border:1px solid var(--ln);border-radius:8px;background:var(--pn);color:var(--tx);text-decoration:none;word-break:break-all}
+.art.main{border-color:var(--ac)}
+.art small{color:var(--mu);white-space:nowrap}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--ln)}
+.item div{min-width:0}.item small{color:var(--mu)}
+.item .desc{color:var(--mu);font-size:12px;display:block}
+#bsel{width:100%}
+code{background:#0e0f12;padding:2px 6px;border-radius:4px;word-break:break-all;font-size:12px}
+dialog{background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:12px;width:min(96vw,700px);padding:12px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+#pasteTa{height:55vh;font:12px/1.4 ui-monospace,monospace}
+#menuDlg button{width:100%;margin:4px 0;text-align:left}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
+#toast.show{opacity:1}#toast.err{background:#7a2b2b}
+</style>
+</head>
+<body>
+<header>
+  <select id="proj" aria-label="Projeto"></select>
+  <button id="btnImpZip" title="Importar projeto .zip e compilar">📦</button>
+  <button id="btnNew" title="Novo projeto">＋</button>
+  <input id="impZip" type="file" accept=".zip,application/zip" hidden>
+  <button id="btnMenu" title="Mais">⋮</button>
+</header>
+<nav id="tabs">
+  <button data-t="code" class="on">Código</button>
+  <button data-t="out">Resultado<span id="jobDot" class="dot"></span></button>
+  <button data-t="board">Placa</button>
+  <button data-t="libs">Libs</button>
+  <button data-t="cores">Cores</button>
+</nav>
+<main>
+  <!-- CÓDIGO -->
+  <section id="t-code" class="tab on">
+    <div class="row">
+      <select id="file" aria-label="Ficheiro"></select>
+      <button id="btnPaste" title="Colar código (substitui o ficheiro)">📋 Colar</button>
+      <button id="btnNewFile" title="Novo ficheiro">＋</button>
+      <button id="btnDelFile" title="Apagar ficheiro">🗑</button>
+    </div>
+    <div id="edwrap"><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div>
+    <div class="bar">
+      <span class="grow" id="dirty"></span>
+      <button id="btnSave">Guardar</button>
+      <button id="btnCompile" class="pri">▶ Compilar</button>
+    </div>
+  </section>
+
+  <!-- RESULTADO -->
+  <section id="t-out" class="tab">
+    <h3>Ficheiros para descarregar</h3>
+    <div id="arts"></div>
+    <h3>Consola</h3>
+    <div class="row" style="margin-bottom:6px"><b id="jobTitle" style="flex:1">—</b><span id="jobStatus" class="badge"></span></div>
+    <pre id="log"></pre>
+    <p class="muted">Toca numa linha de erro sublinhada para saltar para essa linha no código.</p>
+  </section>
+
+  <!-- PLACA -->
+  <section id="t-board" class="tab">
+    <h3>Placa deste projeto</h3>
+    <div>Atual: <code id="fqbnCur"></code></div>
+    <label for="bq">Procurar placa (ex.: s3, c3, uno, nano)</label>
+    <input id="bq" type="search" placeholder="Filtrar…">
+    <label for="bsel">Placa</label>
+    <select id="bsel"></select>
+    <div id="bopts"></div>
+    <label for="flags">Flags extra do compilador (opcional, ex.: <code>-DUSER_SETUP_LOADED=1 -DILI9488_DRIVER=1</code>)</label>
+    <textarea id="flags" rows="3" spellcheck="false" autocapitalize="off"></textarea>
+    <p class="muted">FQBN final: <code id="fqbnNew"></code></p>
+    <button id="btnSaveBoard" class="pri">Guardar placa</button>
+  </section>
+
+  <!-- LIBS -->
+  <section id="t-libs" class="tab">
+    <h3>Procurar e instalar</h3>
+    <div class="row" style="flex-wrap:nowrap"><input id="lq" type="search" placeholder="ex.: TFT_eSPI, HX711, ArduinoJson"><button id="btnLq">Procurar</button></div>
+    <div id="lres"></div>
+    <h3>De um repositório Git</h3>
+    <div class="row" style="flex-wrap:nowrap"><input id="lgit" placeholder="https://github.com/autor/biblioteca.git"><button id="btnLgit">Instalar</button></div>
+    <h3>De um ficheiro .zip</h3>
+    <div class="row" style="flex-wrap:nowrap"><input id="lzip" type="file" accept=".zip"><button id="btnLzip">Instalar</button></div>
+    <h3>Instaladas</h3>
+    <div id="llist"><p class="muted">A carregar…</p></div>
+  </section>
+
+  <!-- CORES -->
+  <section id="t-cores" class="tab">
+    <h3>Cores instalados</h3>
+    <div id="clist"><p class="muted">A carregar…</p></div>
+    <button id="btnUpg" style="margin-top:8px">⟳ Atualizar tudo (cores + libs)</button>
+    <h3>Instalar core</h3>
+    <div class="row" style="flex-wrap:nowrap"><input id="cid" placeholder="ex.: esp32:esp32 ou arduino:avr"><button id="btnCid">Instalar</button></div>
+    <div class="row" style="margin-top:6px">
+      <button data-core="esp32:esp32">esp32:esp32</button>
+      <button data-core="arduino:avr">arduino:avr</button>
+      <button data-core="esp8266:esp8266">esp8266</button>
+      <button data-core="rp2040:rp2040">rp2040</button>
+    </div>
+    <h3>URLs adicionais de placas</h3>
+    <div id="ulist" class="muted"></div>
+    <div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="curl" placeholder="https://…/package_xxx_index.json"><button id="btnCurl">Adicionar</button></div>
+    <p class="muted">Para esp8266: <code>https://arduino.esp8266.com/stable/package_esp8266com_index.json</code><br>
+    Para rp2040: <code>https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json</code></p>
+  </section>
+</main>
+
+<dialog id="pasteDlg">
+  <b>Colar código</b>
+  <p class="muted" style="margin:4px 0 8px">Mantém o dedo na caixa → Colar. O conteúdo substitui o ficheiro <b id="pasteName"></b>.</p>
+  <textarea id="pasteTa" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+  <div class="row" style="justify-content:flex-end;margin-top:8px">
+    <button id="pasteCancel">Cancelar</button>
+    <button id="pasteOkCompile">Substituir e compilar</button>
+    <button id="pasteOk" class="pri">Substituir</button>
+  </div>
+</dialog>
+
+<dialog id="menuDlg">
+  <b id="menuTitle"></b>
+  <button id="mImpZip">📦 Importar projeto .zip (aplica definições e compila)</button>
+  <button id="mImport">📂 Importar ficheiro(s) .ino/.h/.cpp para este projeto</button>
+  <button id="mSrc">⬇ Exportar projeto (.zip — pode voltar a ser importado)</button>
+  <button id="mDel" class="dan">🗑 Apagar projeto</button>
+  <button id="mClose">Fechar</button>
+  <input id="imp" type="file" accept=".ino,.h,.hpp,.cpp,.c,text/plain" multiple hidden>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n > 1048576 ? (n/1048576).toFixed(2)+' MB' : n > 1024 ? (n/1024).toFixed(1)+' KB' : n+' B';
+const FILE_RE = /^[A-Za-z0-9_][A-Za-z0-9_\-.]{0,80}\.(ino|h|hpp|c|cpp)$/;
+const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_\-]{0,62}$/;
+
+async function api(url, opt = {}) {
+  if (opt.json !== undefined) {
+    opt.method = opt.method || 'POST';
+    opt.headers = {'Content-Type': 'application/json'};
+    opt.body = JSON.stringify(opt.json);
+  }
+  const r = await fetch(url, opt);
+  let d = null; try { d = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error((d && d.error) || ('HTTP ' + r.status));
+  return d;
+}
+let toastT;
+function toast(m, err) { const t = $('#toast'); t.textContent = m; t.className = 'show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', err ? 5000 : 2200); }
+const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, true); } };
+
+/* ---------- editor ---------- */
+let cm = null;
+const ta = $('#code');
+if (window.CodeMirror) {
+  cm = CodeMirror.fromTextArea(ta, {mode: 'text/x-c++src', theme: 'material-darker', lineNumbers: true,
+    indentUnit: 2, tabSize: 2, matchBrackets: true, inputStyle: 'contenteditable', spellcheck: false, autocorrect: false});
+}
+const edGet = () => cm ? cm.getValue() : ta.value;
+let settingEd = false;
+function edSet(v) { settingEd = true; cm ? (cm.setValue(v), cm.clearHistory()) : (ta.value = v); settingEd = false; }
+function onEdit() { if (settingEd || !curFile) return; files[curFile].content = edGet(); markDirty(); }
+cm ? cm.on('change', onEdit) : ta.addEventListener('input', onEdit);
+
+/* ---------- estado ---------- */
+let P = null, files = {}, curFile = null, settings = {};
+const isDirty = () => Object.values(files).some(f => f.content !== f.orig);
+function markDirty() {
+  const n = Object.values(files).filter(f => f.content !== f.orig).length;
+  $('#dirty').textContent = n ? `● ${n} por guardar` : '';
+}
+window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- tabs ---------- */
+function showTab(t) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t));
+  if (t === 'code' && cm) setTimeout(() => cm.refresh(), 0);
+  if (t === 'board') initBoard();
+  if (t === 'libs') loadLibs();
+  if (t === 'cores') loadCores();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => showTab(b.dataset.t));
+
+/* ---------- projetos ---------- */
+async function loadProjects(select) {
+  const l = await api('/api/projects');
+  if (!l.length) { await api('/api/projects', {json: {name: 'meu_projeto'}}); return loadProjects('meu_projeto'); }
+  $('#proj').innerHTML = l.map(p => `<option>${esc(p.name)}</option>`).join('');
+  const want = select || localStorage.getItem('aw_last');
+  await openProject(l.some(p => p.name === want) ? want : l[0].name);
+}
+async function openProject(p) {
+  const d = await api('/api/projects/' + encodeURIComponent(p));
+  P = p; localStorage.setItem('aw_last', p); $('#proj').value = p;
+  files = {}; d.files.forEach(f => files[f.name] = {content: f.content, orig: f.content});
+  settings = d.settings;
+  renderFiles(p + '.ino'); renderArts(d.artifacts); markDirty();
+  $('#fqbnCur').textContent = fullFqbn(settings);
+  boardInitFor = null;
+}
+$('#proj').onchange = guard(async e => {
+  const p = e.target.value;
+  if (isDirty() && !confirm('Há alterações por guardar neste projeto. Mudar mesmo assim?')) { $('#proj').value = P; return; }
+  await openProject(p);
+});
+$('#btnNew').onclick = guard(async () => {
+  let n = prompt('Nome do novo projeto (letras, números, _ e -):', '');
+  if (n === null) return; n = n.trim().replace(/\s+/g, '_');
+  if (!NAME_RE.test(n)) return toast('Nome inválido', true);
+  if (isDirty() && !confirm('Há alterações por guardar. Continuar?')) return;
+  await api('/api/projects', {json: {name: n, settings: {fqbn: settings.fqbn, options: settings.options, flags: settings.flags}}});
+  await loadProjects(n); showTab('code'); toast('Projeto criado (mesma placa do anterior)');
+});
+
+/* ---------- ficheiros ---------- */
+function renderFiles(sel) {
+  const names = Object.keys(files).sort((a, b) => (a !== P + '.ino') - (b !== P + '.ino') || a.localeCompare(b));
+  $('#file').innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}${files[n].orig === null ? ' (novo)' : ''}</option>`).join('');
+  showFile(files[sel] ? sel : names[0]);
+}
+function showFile(n) { curFile = n; $('#file').value = n; edSet(files[n].content); }
+$('#file').onchange = e => showFile(e.target.value);
+$('#btnNewFile').onclick = () => {
+  let n = prompt('Nome do ficheiro (ex.: config.h, display.cpp):', ''); if (n === null) return; n = n.trim();
+  if (!FILE_RE.test(n)) return toast('Nome inválido (.h .cpp .c .hpp .ino)', true);
+  if (files[n]) return showFile(n);
+  files[n] = {content: n.endsWith('.h') ? '#pragma once\n\n' : '', orig: null};
+  renderFiles(n); markDirty();
+};
+$('#btnDelFile').onclick = guard(async () => {
+  if (curFile === P + '.ino') return toast('O ficheiro principal não se apaga', true);
+  if (!confirm(`Apagar ${curFile}?`)) return;
+  if (files[curFile].orig !== null) await api(`/api/projects/${P}/files/${encodeURIComponent(curFile)}`, {method: 'DELETE'});
+  delete files[curFile]; renderFiles(P + '.ino'); markDirty();
+});
+
+/* colar */
+$('#btnPaste').onclick = () => { $('#pasteName').textContent = curFile; $('#pasteTa').value = ''; $('#pasteDlg').showModal(); setTimeout(() => $('#pasteTa').focus(), 50); };
+$('#pasteCancel').onclick = () => $('#pasteDlg').close();
+function applyPaste() {
+  const v = $('#pasteTa').value;
+  if (!v.trim()) { toast('Nada colado', true); return false; }
+  files[curFile].content = v.replace(/\r\n/g, '\n'); edSet(files[curFile].content); markDirty(); $('#pasteDlg').close(); return true;
+}
+$('#pasteOk').onclick = () => { if (applyPaste()) toast('Substituído — não te esqueças de guardar/compilar'); };
+$('#pasteOkCompile').onclick = () => { if (applyPaste()) compile(); };
+
+/* guardar / compilar */
+async function saveAll(quiet) {
+  const ch = Object.entries(files).filter(([n, f]) => f.content !== f.orig).map(([n, f]) => ({name: n, content: f.content}));
+  if (!ch.length) { if (!quiet) toast('Nada para guardar'); return; }
+  await api(`/api/projects/${P}/save`, {json: {files: ch}});
+  ch.forEach(c => files[c.name].orig = c.content);
+  renderFiles(curFile); markDirty(); if (!quiet) toast('Guardado');
+}
+$('#btnSave').onclick = guard(() => saveAll());
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); guard(() => saveAll())(); } });
+const compile = guard(async () => {
+  $('#btnCompile').disabled = true;
+  try {
+    const all = Object.entries(files).map(([n, f]) => ({name: n, content: f.content}));
+    const d = await api(`/api/projects/${P}/compile`, {json: {files: all}});
+    Object.values(files).forEach(f => f.orig = f.content); renderFiles(curFile); markDirty();
+    renderArts([]);
+    const proj = P;
+    watchJob(d.job, j => { if (j.result && proj === P) renderArts(j.result.artifacts); });
+  } finally { $('#btnCompile').disabled = false; }
+});
+$('#btnCompile').onclick = compile;
+
+/* ---------- tarefas / consola ---------- */
+let logLines = [], jobTimer = null;
+const ERR_RE = /([\w\-.]+\.(?:ino|h|hpp|c|cpp)):(\d+)(?::(\d+))?:\s*(fatal error|error|warning)/;
+function renderLog() {
+  const el = $('#log');
+  const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 40;
+  el.innerHTML = logLines.map(l => {
+    const m = l.match(ERR_RE);
+    const cls = m ? (m[4] === 'warning' ? 'warn' : 'err') : /✖|ERRO|error|Error/.test(l) ? 'err' : /✔/.test(l) ? 'ok' : '';
+    return `<div class="${cls}"${m ? ` data-f="${esc(m[1])}" data-l="${m[2]}"` : ''}>${esc(l)}</div>`;
+  }).join('');
+  if (atBottom) el.scrollTop = el.scrollHeight;
+}
+function setStatus(s) {
+  const map = {queued: 'em fila', running: 'a correr…', ok: 'OK', error: 'erro'};
+  $('#jobStatus').textContent = map[s] || ''; $('#jobStatus').className = 'badge ' + (s || '');
+  $('#jobDot').style.background = s === 'ok' ? 'var(--ok)' : s === 'error' ? 'var(--er)' : s ? '#2b8ad8' : 'transparent';
+}
+function watchJob(id, onDone, noSwitch) {
+  clearTimeout(jobTimer); logLines = []; renderLog(); setStatus('queued');
+  if (!noSwitch) showTab('out');
+  let since = 0;
+  const tick = async () => {
+    try {
+      const j = await api(`/api/jobs/${id}?since=${since}`);
+      $('#jobTitle').textContent = j.title;
+      logLines.length = Math.min(logLines.length, j.start); logLines.push(...j.lines); since = j.total;
+      renderLog(); setStatus(j.status);
+      if (j.status === 'ok' || j.status === 'error') {
+        toast(j.title + (j.status === 'ok' ? ' ✔' : ' ✖ falhou'), j.status === 'error');
+        if (onDone) onDone(j);
+        return;
+      }
+    } catch (e) {}
+    jobTimer = setTimeout(tick, 800);
+  };
+  tick();
+}
+$('#log').onclick = e => {
+  const d = e.target.closest('[data-f]'); if (!d) return;
+  const f = d.dataset.f, ln = +d.dataset.l - 1;
+  if (!files[f]) return toast(`${f} não é deste projeto (biblioteca?)`, true);
+  showTab('code'); showFile(f);
+  if (cm) {
+    setTimeout(() => {
+      cm.refresh(); cm.setCursor(ln, 0); cm.scrollIntoView({line: ln, ch: 0}, 120);
+      cm.addLineClass(ln, 'background', 'errline');
+      setTimeout(() => cm.removeLineClass(ln, 'background', 'errline'), 5000);
+    }, 30);
+  }
+};
+
+/* ---------- artefactos ---------- */
+function renderArts(arts) {
+  const el = $('#arts');
+  if (!arts || !arts.length) { el.innerHTML = '<p class="muted">Ainda nada compilado neste projeto.</p>'; return; }
+  const desc = n => n.endsWith('.merged.bin') ? 'imagem completa (gravar em 0x0)'
+    : n.endsWith('.bootloader.bin') ? 'bootloader' : n.endsWith('.partitions.bin') ? 'tabela de partições'
+    : n.endsWith('.ino.bin') ? 'aplicação (OTA / 0x10000)' : n.endsWith('.with_bootloader.hex') ? 'hex + bootloader'
+    : n.endsWith('.hex') ? 'aplicação (.hex)' : '';
+  el.innerHTML = arts.map((a, i) => `<a class="art${i === 0 ? ' main' : ''}" href="/api/projects/${encodeURIComponent(P)}/build/${encodeURIComponent(a.name)}" download>
+      <span>⬇ ${esc(a.name)}<br><small>${esc(desc(a.name))}</small></span><small>${fmt(a.size)}</small></a>`).join('')
+    + `<a class="art" href="/api/projects/${encodeURIComponent(P)}/build.zip">⬇ Tudo num .zip</a>`
+    + `<p class="muted">Compilado em ${new Date(arts[0].mtime * 1000).toLocaleString('pt-PT')}</p>`;
+}
+
+/* ---------- menu ---------- */
+$('#btnMenu').onclick = () => { $('#menuTitle').textContent = P; $('#menuDlg').showModal(); };
+$('#mClose').onclick = () => $('#menuDlg').close();
+$('#mSrc').onclick = () => { location.href = `/api/projects/${encodeURIComponent(P)}/source.zip`; $('#menuDlg').close(); };
+$('#mDel').onclick = guard(async () => {
+  if (prompt(`Para apagar, escreve o nome do projeto: ${P}`) !== P) return;
+  await api('/api/projects/' + encodeURIComponent(P), {method: 'DELETE'});
+  $('#menuDlg').close(); localStorage.removeItem('aw_last'); files = {}; await loadProjects(); toast('Projeto apagado');
+});
+$('#mImport').onclick = () => $('#imp').click();
+$('#imp').onchange = guard(async e => {
+  const list = [...e.target.files]; e.target.value = '';
+  const inos = list.filter(f => f.name.endsWith('.ino'));
+  for (const f of list) {
+    const txt = (await f.text()).replace(/\r\n/g, '\n');
+    let name = f.name;
+    if (name.endsWith('.ino') && inos.length === 1) name = P + '.ino'; // o .ino importado passa a ser o principal
+    if (!FILE_RE.test(name)) { toast('Ignorado: ' + f.name, true); continue; }
+    files[name] ? files[name].content = txt : files[name] = {content: txt, orig: null};
+  }
+  renderFiles(inos.length === 1 ? P + '.ino' : curFile); markDirty(); $('#menuDlg').close(); showTab('code');
+  toast('Importado — guarda ou compila');
+});
+
+/* ---------- importar projeto .zip ---------- */
+$('#btnImpZip').onclick = () => $('#impZip').click();
+$('#mImpZip').onclick = () => { $('#menuDlg').close(); $('#impZip').click(); };
+$('#impZip').onchange = guard(async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (isDirty() && !confirm('Há alterações por guardar no projeto aberto. Importar mesmo assim?')) return;
+  toast('A enviar ' + f.name + '…');
+  const fd = new FormData(); fd.append('file', f); fd.append('compile', '1');
+  const d = await api('/api/import', {method: 'POST', body: fd});
+  files = {}; boardInitFor = null;
+  await loadProjects(d.name);
+  watchJob(d.job, j => { if (P === d.name) { renderArts(j.result ? j.result.artifacts : []); openProject(d.name); } });
+});
+
+/* ---------- placa ---------- */
+let boards = null, boardInitFor = null, boardDefaults = {};
+const fullFqbn = s => s.fqbn + (Object.keys(s.options || {}).length ? ':' + Object.entries(s.options).map(([k, v]) => k + '=' + v).join(',') : '');
+function readBoardForm() {
+  const options = {};
+  document.querySelectorAll('#bopts select').forEach(s => { if (s.value !== boardDefaults[s.dataset.opt]) options[s.dataset.opt] = s.value; });
+  return {fqbn: $('#bsel').value, options, flags: $('#flags').value.trim()};
+}
+const updPreview = () => { $('#fqbnNew').textContent = fullFqbn(readBoardForm()); };
+const initBoard = guard(async () => {
+  if (boardInitFor === P) return;
+  boardInitFor = P;
+  $('#flags').value = settings.flags || ''; $('#bq').value = '';
+  if (!boards) { $('#bsel').innerHTML = '<option>A carregar placas…</option>'; boards = await api('/api/boards'); }
+  filterBoards(settings.fqbn);
+  await loadBoardOpts(settings.fqbn, settings.options || {});
+});
+function filterBoards(keep) {
+  const words = $('#bq').value.toLowerCase().split(/\s+/).filter(Boolean);
+  let list = boards.filter(b => words.every(w => (b.name + ' ' + b.fqbn).toLowerCase().includes(w)));
+  if (keep && !list.some(b => b.fqbn === keep)) { const cur = boards.find(b => b.fqbn === keep) || {name: keep, fqbn: keep}; list = [cur, ...list]; }
+  list = list.slice(0, 400);
+  $('#bsel').innerHTML = list.map(b => `<option value="${esc(b.fqbn)}">${esc(b.name)} — ${esc(b.fqbn)}</option>`).join('') || '<option value="">(nenhuma — instala o core)</option>';
+  if (keep) $('#bsel').value = keep;
+}
+$('#bq').oninput = () => { const k = $('#bsel').value; filterBoards(); if ($('#bsel').value !== k && $('#bsel').value) loadBoardOpts($('#bsel').value, {}); };
+$('#bsel').onchange = guard(() => loadBoardOpts($('#bsel').value, {}));
+async function loadBoardOpts(fqbn, cur) {
+  $('#bopts').innerHTML = '<p class="muted">A carregar opções…</p>';
+  try {
+    const d = await api('/api/boards/details?fqbn=' + encodeURIComponent(fqbn));
+    boardDefaults = {};
+    $('#bopts').innerHTML = d.options.map(o => {
+      const def = (o.values.find(v => v.default) || o.values[0] || {}).value; boardDefaults[o.option] = def;
+      const sel = cur[o.option] ?? def;
+      return `<label>${esc(o.label)}</label><select data-opt="${esc(o.option)}">${o.values.map(v =>
+        `<option value="${esc(v.value)}"${v.value === sel ? ' selected' : ''}>${esc(v.label)}${v.value === def ? ' (padrão)' : ''}</option>`).join('')}</select>`;
+    }).join('') || '<p class="muted">Esta placa não tem opções.</p>';
+    document.querySelectorAll('#bopts select').forEach(s => s.onchange = updPreview);
+  } catch (e) { $('#bopts').innerHTML = `<p class="muted">Sem opções: ${esc(e.message)}</p>`; }
+  updPreview();
+}
+$('#flags').oninput = updPreview;
+$('#btnSaveBoard').onclick = guard(async () => {
+  const f = readBoardForm(); if (!f.fqbn) return toast('Escolhe uma placa', true);
+  settings = await api(`/api/projects/${P}/settings`, {method: 'PUT', json: f});
+  $('#fqbnCur').textContent = fullFqbn(settings); toast('Placa guardada');
+});
+
+/* ---------- libs ---------- */
+const loadLibs = guard(async () => {
+  const l = await api('/api/libs');
+  $('#llist').innerHTML = l.map(x => `<div class="item"><div>${esc(x.name)} <small>${esc(x.version)}</small></div><button class="dan" data-un="${esc(x.name)}">Remover</button></div>`).join('') || '<p class="muted">Nenhuma biblioteca instalada.</p>';
+});
+$('#llist').onclick = guard(async e => {
+  const n = e.target.dataset.un; if (!n || !confirm('Remover ' + n + '?')) return;
+  const d = await api('/api/libs/uninstall', {json: {name: n}}); watchJob(d.job, () => {}, true); setTimeout(loadLibs, 1500);
+});
+const searchLibs = guard(async () => {
+  const q = $('#lq').value.trim(); if (!q) return;
+  $('#lres').innerHTML = '<p class="muted">A procurar…</p>';
+  const l = await api('/api/libs/search?q=' + encodeURIComponent(q));
+  $('#lres').innerHTML = l.map(x => `<div class="item"><div><b>${esc(x.name)}</b> <small>${esc(x.version)}</small><span class="desc">${esc(x.sentence)}</span></div><button data-in="${esc(x.name)}">Instalar</button></div>`).join('') || '<p class="muted">Sem resultados.</p>';
+});
+$('#btnLq').onclick = searchLibs;
+$('#lq').onkeydown = e => { if (e.key === 'Enter') searchLibs(); };
+$('#lres').onclick = guard(async e => { const n = e.target.dataset.in; if (!n) return; const d = await api('/api/libs/install', {json: {name: n}}); watchJob(d.job); });
+$('#btnLgit').onclick = guard(async () => { const u = $('#lgit').value.trim(); if (!u) return; const d = await api('/api/libs/install', {json: {git: u}}); watchJob(d.job); });
+$('#btnLzip').onclick = guard(async () => {
+  const f = $('#lzip').files[0]; if (!f) return toast('Escolhe um .zip', true);
+  const fd = new FormData(); fd.append('file', f);
+  const d = await api('/api/libs/zip', {method: 'POST', body: fd}); watchJob(d.job);
+});
+
+/* ---------- cores ---------- */
+const loadCores = guard(async () => {
+  const [l, u] = await Promise.all([api('/api/cores'), api('/api/cores/urls')]);
+  $('#clist').innerHTML = l.map(c => `<div class="item"><div>${esc(c.id)} <small>${esc(c.installed || '')}${c.latest && c.latest !== c.installed ? ' → ' + esc(c.latest) + ' disponível' : ''}</small></div><button class="dan" data-cun="${esc(c.id)}">Remover</button></div>`).join('') || '<p class="muted">Nenhum core instalado.</p>';
+  $('#ulist').innerHTML = (u || []).map(x => `<div><code>${esc(x)}</code></div>`).join('') || 'Nenhum.';
+});
+const installCore = async id => { const d = await api('/api/cores/install', {json: {id}}); boards = null; boardInitFor = null; watchJob(d.job); };
+$('#btnCid').onclick = guard(() => installCore($('#cid').value.trim()));
+document.querySelectorAll('[data-core]').forEach(b => b.onclick = guard(() => installCore(b.dataset.core)));
+$('#clist').onclick = guard(async e => {
+  const id = e.target.dataset.cun; if (!id || !confirm('Remover o core ' + id + '?')) return;
+  const d = await api('/api/cores/uninstall', {json: {id}}); boards = null; boardInitFor = null; watchJob(d.job);
+});
+$('#btnUpg').onclick = guard(async () => { const d = await api('/api/cores/upgrade', {method: 'POST'}); boards = null; boardInitFor = null; watchJob(d.job); });
+$('#btnCurl').onclick = guard(async () => { await api('/api/cores/urls', {json: {url: $('#curl').value.trim()}}); $('#curl').value = ''; loadCores(); toast('URL adicionado — agora instala o core'); });
+
+/* ---------- arranque ---------- */
+guard(async () => {
+  await loadProjects();
+  const j = await api('/api/jobs/latest');
+  if (j && (j.status === 'running' || j.status === 'queued')) watchJob(j.id, () => openProject(P), true);
+})();
+</script>
+</body>
+</html>
